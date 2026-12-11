@@ -1,14 +1,706 @@
 <!DOCTYPE html>
-<html>
+<html lang="ru">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <script src="https://telegram.org"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>BrainStrike Crash</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<style>
+:root{
+  --bg:#080812; --panel:#12122a; --panel2:#1a1a3a; --line:#2a2a56;
+  --text:#e9ecff; --muted:#8b90b8;
+  --cyan:#00f0ff; --pink:#ff2bd6; --green:#39ff88; --red:#ff3b5c; --gold:#ffb800;
+  --common:#9aa4b2; --rare:#00b4ff; --epic:#b44dff; --legendary:#ffb800;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);
+  font-family:"Trebuchet MS","Segoe UI",system-ui,-apple-system,sans-serif;overflow:hidden}
+body{display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0px);
+  background:radial-gradient(900px 500px at 80% -10%,rgba(255,43,214,.14),transparent 60%),
+             radial-gradient(800px 500px at -10% 10%,rgba(0,240,255,.12),transparent 60%),var(--bg)}
+button{font:inherit;color:inherit;border:0;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+
+/* top bar */
+.top{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;
+  border-bottom:1px solid var(--line);background:rgba(18,18,42,.8);backdrop-filter:blur(8px)}
+.user{display:flex;align-items:center;gap:10px;min-width:0}
+.ava{width:34px;height:34px;border-radius:50%;flex:none;display:grid;place-items:center;font-weight:700;
+  background:linear-gradient(135deg,var(--cyan),var(--pink));color:#080812;overflow:hidden}
+.ava img{width:100%;height:100%;object-fit:cover}
+#uname{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:42vw}
+.bal{display:flex;align-items:center;gap:6px;padding:7px 12px;border-radius:999px;
+  background:var(--panel2);border:1px solid var(--cyan);box-shadow:0 0 14px rgba(0,240,255,.35)}
+.bal b{font-size:17px;color:var(--cyan);text-shadow:0 0 8px rgba(0,240,255,.7);font-variant-numeric:tabular-nums}
+.bal.bump{animation:bump .4s}
+@keyframes bump{50%{transform:scale(1.08)}}
+
+/* layout */
+main{flex:1;min-height:0;position:relative}
+.view{position:absolute;inset:0;overflow-y:auto;padding:12px 14px 16px;display:none}
+.view.active{display:block}
+h2{margin:4px 0 12px;font-size:20px;letter-spacing:.3px}
+
+/* history */
+.hist{display:flex;gap:6px;overflow-x:auto;padding-bottom:8px;scrollbar-width:none}
+.hist::-webkit-scrollbar{display:none}
+.chip{flex:none;padding:4px 10px;border-radius:999px;font-size:13px;font-weight:700;
+  background:var(--panel2);border:1px solid var(--line);font-variant-numeric:tabular-nums}
+.chip.lo{color:var(--red);border-color:rgba(255,59,92,.5)}
+.chip.mid{color:var(--cyan);border-color:rgba(0,240,255,.5)}
+.chip.hi{color:var(--green);border-color:rgba(57,255,136,.5)}
+
+/* canvas */
+.stage{position:relative;height:min(46vh,340px);min-height:230px;border-radius:18px;overflow:hidden;
+  background:linear-gradient(180deg,#0d0d24,#0a0a1c);border:1px solid var(--line);
+  box-shadow:inset 0 0 40px rgba(0,240,255,.06),0 0 24px rgba(255,43,214,.12)}
+canvas{width:100%;height:100%;display:block}
+.stage.crashed{border-color:var(--red);box-shadow:inset 0 0 50px rgba(255,59,92,.25),0 0 24px rgba(255,59,92,.3)}
+
+/* bet panel */
+.panel{margin-top:12px;padding:12px;border-radius:18px;background:var(--panel);border:1px solid var(--line)}
+.row{display:flex;gap:8px;align-items:stretch}
+.inp{flex:1;min-width:0;display:flex;align-items:center;gap:8px;padding:0 12px;border-radius:12px;
+  background:var(--bg);border:1px solid var(--line)}
+.inp span{color:var(--muted);font-size:13px}
+.inp input{flex:1;min-width:0;width:100%;background:none;border:0;color:var(--text);
+  font:700 20px inherit;font-family:inherit;padding:11px 0;outline:none}
+.q{padding:0 12px;border-radius:12px;background:var(--panel2);border:1px solid var(--line);font-weight:700;color:var(--cyan)}
+.q:active{transform:scale(.96)}
+.main-btn{width:100%;margin-top:10px;padding:16px;border-radius:14px;font-size:18px;font-weight:800;
+  color:#05050f;background:linear-gradient(90deg,var(--cyan),var(--green));
+  box-shadow:0 0 22px rgba(0,240,255,.45);transition:transform .1s}
+.main-btn:active{transform:scale(.98)}
+.main-btn.cash{background:linear-gradient(90deg,var(--gold),var(--pink));box-shadow:0 0 24px rgba(255,43,214,.6);animation:pulse .7s infinite alternate}
+.main-btn.cancel{background:var(--panel2);color:var(--text);box-shadow:none;border:1px solid var(--pink)}
+.main-btn:disabled{background:var(--panel2);color:var(--muted);box-shadow:none;cursor:default;animation:none}
+@keyframes pulse{to{transform:scale(1.025)}}
+.bonus{display:none;width:100%;margin-top:8px;padding:12px;border-radius:12px;background:var(--panel2);
+  border:1px dashed var(--gold);color:var(--gold);font-weight:700}
+.status{margin-top:8px;text-align:center;color:var(--muted);font-size:13px;min-height:18px}
+
+/* cases */
+.cases{display:grid;gap:12px}
+.case{padding:14px;border-radius:18px;background:var(--panel);border:1px solid var(--cc);
+  box-shadow:0 0 18px color-mix(in srgb,var(--cc) 30%,transparent)}
+.case-head{display:flex;align-items:center;gap:12px}
+.case-ico{font-size:42px;filter:drop-shadow(0 0 10px var(--cc))}
+.case-name{font-size:18px;font-weight:800}
+.case-price{color:var(--cc);font-weight:700}
+.open-btn{margin-left:auto;padding:12px 18px;border-radius:12px;font-weight:800;color:#05050f;background:var(--cc)}
+.open-btn:active{transform:scale(.96)}
+.drops{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.drop{display:flex;align-items:center;gap:6px;padding:4px 9px;border-radius:10px;font-size:12px;
+  background:var(--bg);border:1px solid var(--rc)}
+.drop b{color:var(--rc)}
+
+/* inventory */
+.inv-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+.inv-sum{color:var(--muted);font-size:13px}
+.sell-all{padding:10px 14px;border-radius:12px;background:var(--panel2);border:1px solid var(--pink);color:var(--pink);font-weight:700}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.card{padding:12px 10px;border-radius:16px;text-align:center;background:var(--panel);border:1px solid var(--rc);
+  box-shadow:0 0 14px color-mix(in srgb,var(--rc) 28%,transparent)}
+.card .em{font-size:44px;filter:drop-shadow(0 0 8px var(--rc))}
+.card .nm{font-weight:800;margin-top:4px}
+.card .rt{font-size:12px;color:var(--rc)}
+.card button{margin-top:8px;width:100%;padding:9px;border-radius:10px;background:var(--panel2);border:1px solid var(--line);font-weight:700;color:var(--gold)}
+.empty{padding:40px 16px;text-align:center;color:var(--muted);line-height:1.5}
+
+/* nav */
+nav{display:flex;border-top:1px solid var(--line);background:rgba(18,18,42,.95);
+  padding-bottom:env(safe-area-inset-bottom,0px)}
+nav button{flex:1;padding:10px 4px 9px;background:none;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px;font-weight:700}
+nav button .i{font-size:22px;filter:grayscale(1) opacity(.7)}
+nav button.active{color:var(--cyan);text-shadow:0 0 10px rgba(0,240,255,.7)}
+nav button.active .i{filter:none}
+
+/* modal */
+.modal{position:fixed;inset:0;z-index:20;display:none;place-items:center;background:rgba(5,5,15,.85);backdrop-filter:blur(6px)}
+.modal.show{display:grid}
+.mbox{width:min(86vw,320px);padding:26px 18px;border-radius:22px;text-align:center;background:var(--panel);border:1px solid var(--rc,var(--cyan));
+  box-shadow:0 0 40px color-mix(in srgb,var(--rc,var(--cyan)) 45%,transparent)}
+.mbox .big{font-size:96px;line-height:1.1;filter:drop-shadow(0 0 16px var(--rc,var(--cyan)))}
+.mbox .big.spin{animation:shake .15s infinite}
+@keyframes shake{50%{transform:translateY(-4px) rotate(4deg)}}
+.mbox .t{font-size:20px;font-weight:800;margin-top:8px}
+.mbox .s{color:var(--rc,var(--muted));margin-top:4px;min-height:20px}
+.mbox .acts{display:flex;gap:8px;margin-top:16px}
+.mbox .acts button{flex:1;padding:12px;border-radius:12px;font-weight:800}
+.a-keep{background:var(--cyan);color:#05050f}
+.a-sell{background:var(--panel2);border:1px solid var(--gold)!important;color:var(--gold)}
+
+.toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom,0px));transform:translate(-50%,20px);opacity:0;
+  padding:10px 16px;border-radius:12px;background:var(--panel2);border:1px solid var(--pink);z-index:30;
+  transition:.25s;pointer-events:none;font-weight:700;font-size:14px;max-width:88vw;text-align:center}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.sync{width:8px;height:8px;border-radius:50%;background:var(--muted);display:inline-block;margin-left:2px}
+.sync.ok{background:var(--green);box-shadow:0 0 8px var(--green)}
+.sync.err{background:var(--red);box-shadow:0 0 8px var(--red)}
+.loader{position:fixed;inset:0;z-index:50;display:grid;place-items:center;align-content:center;gap:14px;
+  background:var(--bg);color:var(--cyan);font-weight:700;transition:opacity .3s}
+.loader.hide{opacity:0;pointer-events:none}
+.loader i{width:38px;height:38px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--cyan);animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
 </head>
-<body style="background: #18222d; color: white; font-family: sans-serif; text-align: center; padding-top: 50px;">
-  <h1>BrainStrike работает!</h1>
-  <button onclick="Telegram.WebApp.close()" style="padding: 15px 30px; font-size: 18px; border-radius: 10px; border: none; background: #2ea6ff; color: white;">
-    Закрыть
-  </button>
+<body>
+
+<header class="top">
+  <div class="user"><div class="ava" id="ava">И</div><span id="uname">Игрок</span></div>
+  <div class="bal" id="balBox">🪙 <b id="bal">1000</b><i class="sync" id="sync" title="Синхронизация с сервером"></i></div>
+</header>
+
+<main>
+  <!-- КРАШ -->
+  <section class="view active" id="v-crash">
+    <div class="hist" id="hist"></div>
+    <div class="stage" id="stage"><canvas id="cv"></canvas></div>
+    <div class="panel">
+      <div class="row">
+        <div class="inp"><span>Ставка</span><input id="betInp" type="number" inputmode="numeric" min="1" value="100"></div>
+        <button class="q" id="qHalf">½</button>
+        <button class="q" id="qDbl">×2</button>
+        <button class="q" id="qMax">Макс</button>
+      </div>
+      <button class="main-btn" id="mainBtn">Сделать ставку</button>
+      <button class="bonus" id="bonusBtn">Получить бонус +500 монет</button>
+      <div class="status" id="status"></div>
+    </div>
+  </section>
+
+  <!-- КЕЙСЫ -->
+  <section class="view" id="v-cases">
+    <h2>Кейсы с персонажами</h2>
+    <div class="cases" id="casesList"></div>
+  </section>
+
+  <!-- ИНВЕНТАРЬ -->
+  <section class="view" id="v-inv">
+    <h2>Инвентарь</h2>
+    <div class="inv-top">
+      <div class="inv-sum" id="invSum"></div>
+      <button class="sell-all" id="sellAll">Продать всё</button>
+    </div>
+    <div class="grid" id="invGrid"></div>
+  </section>
+</main>
+
+<nav>
+  <button class="active" data-tab="crash"><span class="i">🚀</span>Краш</button>
+  <button data-tab="cases"><span class="i">🎁</span>Кейсы</button>
+  <button data-tab="inv"><span class="i">🎒</span>Инвентарь</button>
+</nav>
+
+<div class="modal" id="modal"><div class="mbox" id="mbox"></div></div>
+<div class="toast" id="toast"></div>
+<div class="loader" id="loader"><i></i><span>Загрузка профиля…</span></div>
+
+<script>
+(function(){
+'use strict';
+
+/* ---------- Telegram ---------- */
+const tg = window.Telegram && window.Telegram.WebApp;
+if (tg) {
+  try { tg.ready(); tg.expand(); tg.setHeaderColor('#080812'); tg.setBackgroundColor('#080812'); } catch(e){}
+  const u = tg.initDataUnsafe && tg.initDataUnsafe.user;
+  if (u) {
+    const name = [u.first_name, u.last_name].filter(Boolean).join(' ') || u.username || 'Игрок';
+    document.getElementById('uname').textContent = name;
+    const ava = document.getElementById('ava');
+    if (u.photo_url) { ava.innerHTML = '<img alt="" src="' + u.photo_url + '">'; }
+    else { ava.textContent = name.charAt(0).toUpperCase(); }
+  }
+}
+function haptic(kind){
+  try {
+    const h = tg && tg.HapticFeedback; if (!h) return;
+    if (kind === 'ok') h.notificationOccurred('success');
+    else if (kind === 'err') h.notificationOccurred('error');
+    else h.impactOccurred('light');
+  } catch(e){}
+}
+
+/* ---------- Игрок и Supabase ---------- */
+const SUPABASE_URL = 'https://bnxuduqsclnvplreyjye.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_exttJeLGnv-vJxWyA7hw4g_XV7lqxjr';
+const tgUser = tg && tg.initDataUnsafe && tg.initDataUnsafe.user;
+const USER_ID = (tgUser && tgUser.id) ? tgUser.id : 123456;   // тестовый ID вне Telegram
+const USERNAME = tgUser
+  ? (tgUser.username ? '@' + tgUser.username : (tgUser.first_name || 'Игрок'))
+  : 'Тестовый игрок';
+let sb = null;
+try {
+  if (window.supabase && window.supabase.createClient) sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+} catch(e){ console.error('Supabase init failed', e); }
+
+/* ---------- Данные ---------- */
+const RAR = {
+  common:    {name:'Обычный',     color:'#9aa4b2'},
+  rare:      {name:'Редкий',      color:'#00b4ff'},
+  epic:      {name:'Эпический',   color:'#b44dff'},
+  legendary: {name:'Легендарный', color:'#ffb800'}
+};
+const CHARS = {
+  slime:   {name:'Слайм',        em:'🟢', r:'common',    v:30},
+  goblin:  {name:'Гоблин',       em:'👺', r:'common',    v:40},
+  rat:     {name:'Крыса-вор',    em:'🐀', r:'common',    v:50},
+  elf:     {name:'Эльф',         em:'🧝', r:'rare',      v:150},
+  vampire: {name:'Вампир',       em:'🧛', r:'rare',      v:200},
+  robot:   {name:'Робот',        em:'🤖', r:'rare',      v:250},
+  mage:    {name:'Маг',          em:'🧙', r:'epic',      v:500},
+  dragon:  {name:'Дракон',       em:'🐉', r:'epic',      v:800},
+  unicorn: {name:'Единорог',     em:'🦄', r:'legendary', v:2000},
+  king:    {name:'Король Нео',   em:'👑', r:'legendary', v:3000}
+};
+const CASES = [
+  {id:'bronze', name:'Бронзовый кейс', ico:'📦', price:100, color:'#cd8b4a',
+   drops:[['goblin',35],['slime',30],['rat',20],['elf',10],['vampire',5]]},
+  {id:'silver', name:'Серебряный кейс', ico:'🧰', price:300, color:'#00f0ff',
+   drops:[['rat',20],['elf',30],['vampire',25],['robot',15],['mage',8],['dragon',2]]},
+  {id:'gold', name:'Золотой кейс', ico:'💎', price:800, color:'#ffb800',
+   drops:[['robot',30],['mage',30],['dragon',25],['unicorn',10],['king',5]]}
+];
+
+/* ---------- Состояние и хранилище ---------- */
+const LS = {
+  get(k, d){ try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch(e){ return d; } },
+  set(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} }
+};
+let balance = LS.get('bs_balance', 1000);
+if (typeof balance !== 'number' || !isFinite(balance)) balance = 1000;
+let inv = LS.get('bs_inv', []);
+if (!Array.isArray(inv)) inv = [];
+inv = inv.filter(i => i && CHARS[i.id]);
+let history = LS.get('bs_hist', []);
+if (!Array.isArray(history)) history = [];
+
+const $ = id => document.getElementById(id);
+const fmt = n => Math.floor(n).toLocaleString('ru-RU');
+/* --- синхронизация с Supabase --- */
+let remoteReady = false, syncing = false, dirty = false, lastSent = '';
+const snap = () => Math.floor(balance) + '|' + JSON.stringify(inv);
+function setSync(s){
+  const d = $('sync'); if (!d) return;
+  d.className = 'sync ' + s;
+  d.title = s === 'ok' ? 'Прогресс сохранён на сервере' : s === 'err' ? 'Нет связи с сервером' : 'Синхронизация с сервером';
+}
+const validItem = i => i && typeof i === 'object' && CHARS[i.id];
+
+async function loadRemote(){
+  if (!sb) { setSync('err'); return; }
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 7000);
+  try {
+    const { data, error } = await sb.from('users')
+      .select('id,username,balance,inventory').eq('id', USER_ID).abortSignal(ctrl.signal).maybeSingle();
+    if (error) throw error;
+    if (data) {
+      balance = Math.max(0, Number(data.balance) || 0);
+      inv = (Array.isArray(data.inventory) ? data.inventory : []).filter(validItem).map(i => ({
+        uid: i.uid || (Date.now().toString(36) + Math.random().toString(36).slice(2, 6)), id: i.id
+      }));
+      LS.set('bs_balance', balance); LS.set('bs_inv', inv);
+      lastSent = snap();
+      if (data.username !== USERNAME) sb.from('users').update({ username: USERNAME }).eq('id', USER_ID).then(() => {});
+    } else {
+      // нового игрока создаём автоматически (берём локальный прогресс или стартовые 1000)
+      const { error: e2 } = await sb.from('users').insert({
+        id: USER_ID, username: USERNAME, balance: Math.floor(balance), inventory: inv
+      });
+      if (e2) throw e2;
+      lastSent = snap();
+    }
+    remoteReady = true; setSync('ok');
+    renderBalance(false); renderInv();
+  } catch(e) {
+    console.error('Supabase load failed', e); setSync('err');
+  } finally { clearTimeout(timer); }
+}
+async function syncRemote(){
+  if (!sb || !remoteReady) return;
+  if (syncing) { dirty = true; return; }
+  syncing = true;
+  do {
+    dirty = false;
+    const s = snap();
+    try {
+      const { error } = await sb.from('users').upsert(
+        { id: USER_ID, username: USERNAME, balance: Math.floor(balance), inventory: inv },
+        { onConflict: 'id' });
+      if (error) throw error;
+      lastSent = s; setSync('ok');
+    } catch(e) {
+      console.error('Supabase save failed', e); setSync('err'); dirty = false;
+      setTimeout(() => { if (snap() !== lastSent) syncRemote(); }, 5000);
+    }
+  } while (dirty);
+  syncing = false;
+}
+function retryLoad(){
+  if (remoteReady) return;
+  if (state === 'wait' && bet === 0 && !opening) loadRemote();
+  if (!remoteReady) setTimeout(retryLoad, 10000);
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && snap() !== lastSent) syncRemote();
+});
+
+function save(){
+  LS.set('bs_balance', balance); LS.set('bs_inv', inv); LS.set('bs_hist', history.slice(-20));
+  if (snap() !== lastSent) syncRemote();
+}
+function renderBalance(bump){
+  $('bal').textContent = fmt(balance);
+  if (bump) { const b = $('balBox'); b.classList.remove('bump'); void b.offsetWidth; b.classList.add('bump'); }
+  updateUI();
+}
+function toast(msg){
+  const t = $('toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('show'), 1800);
+}
+
+/* ---------- Вкладки ---------- */
+document.querySelectorAll('nav button').forEach(b => {
+  b.addEventListener('click', () => {
+    document.querySelectorAll('nav button').forEach(x => x.classList.toggle('active', x === b));
+    document.querySelectorAll('.view').forEach(v => v.classList.toggle('active', v.id === 'v-' + b.dataset.tab));
+    haptic();
+    if (b.dataset.tab === 'crash') resize();
+    if (b.dataset.tab === 'inv') renderInv();
+  });
+});
+
+/* ---------- КРАШ ---------- */
+const K = 0.1;                 // скорость роста: m = e^(K*t)
+const WAIT_MS = 6000, AFTER_MS = 3000;
+let state = 'wait';            // wait | run | crashed
+let tStart = 0, tPhase = performance.now(), crashPoint = 2, mult = 1;
+let bet = 0, cashed = false, cashMult = 0, lastWin = 0;
+
+const cv = $('cv'), ctx = cv.getContext('2d'), stage = $('stage');
+let W = 0, H = 0, dpr = 1;
+function resize(){
+  dpr = Math.min(window.devicePixelRatio || 1, 2);
+  W = stage.clientWidth; H = stage.clientHeight;
+  if (!W || !H) return;
+  cv.width = W * dpr; cv.height = H * dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+window.addEventListener('resize', resize);
+if (window.ResizeObserver) new ResizeObserver(resize).observe(stage);
+
+function genCrash(){
+  const r = Math.random();
+  return Math.min(200, Math.max(1, Math.floor(96 / (1 - r)) / 100));
+}
+function newRound(){
+  state = 'wait'; tPhase = performance.now(); mult = 1; cashed = false; cashMult = 0; lastWin = 0;
+  crashPoint = genCrash();
+  stage.classList.remove('crashed');
+  // если ставка была сделана заранее в ожидании — она сохраняется
+  updateUI();
+}
+function startRun(){ state = 'run'; tStart = performance.now(); updateUI(); }
+function doCrash(){
+  state = 'crashed'; mult = crashPoint; tPhase = performance.now();
+  stage.classList.add('crashed');
+  history.push(crashPoint);
+  if (bet > 0 && !cashed) { haptic('err'); lastWin = -bet; }
+  renderHist(); save(); updateUI();
+}
+function renderHist(){
+  const h = $('hist'); h.innerHTML = '';
+  history.slice(-15).reverse().forEach(v => {
+    const s = document.createElement('span');
+    s.className = 'chip ' + (v < 2 ? 'lo' : v < 10 ? 'mid' : 'hi');
+    s.textContent = v.toFixed(2) + 'x';
+    h.appendChild(s);
+  });
+}
+function readBet(){
+  const v = parseInt($('betInp').value, 10);
+  return isFinite(v) ? v : 0;
+}
+function placeBet(){
+  const v = readBet();
+  if (v < 1) return toast('Введите ставку от 1 монеты');
+  if (v > balance) { haptic('err'); return toast('Недостаточно монет'); }
+  balance -= v; bet = v; save(); renderBalance(true); haptic();
+}
+function cancelBet(){
+  balance += bet; bet = 0; save(); renderBalance(true);
+}
+function cashOut(){
+  if (state !== 'run' || bet <= 0 || cashed) return;
+  cashed = true; cashMult = mult;
+  const win = Math.floor(bet * mult);
+  lastWin = win - bet;
+  balance += win; save(); renderBalance(true); haptic('ok');
+  toast('Выигрыш +' + fmt(win) + ' монет (' + mult.toFixed(2) + 'x)');
+  updateUI();
+}
+function updateUI(){
+  const b = $('mainBtn'), st = $('status');
+  b.className = 'main-btn'; b.disabled = false;
+  if (state === 'wait') {
+    if (bet > 0) { b.textContent = 'Отменить ставку ' + fmt(bet); b.classList.add('cancel'); st.textContent = 'Ставка принята. Ждите старта раунда'; }
+    else { b.textContent = 'Поставить ' + fmt(Math.max(readBet(), 0)); st.textContent = 'Сделайте ставку до старта'; }
+  } else if (state === 'run') {
+    if (bet > 0 && !cashed) { b.textContent = 'Забрать ' + fmt(bet * mult); b.classList.add('cash'); st.textContent = 'Ставка ' + fmt(bet) + ' в игре'; }
+    else if (cashed) { b.textContent = 'Выигрыш забран'; b.disabled = true; st.textContent = 'Вы вышли на ' + cashMult.toFixed(2) + 'x'; }
+    else { b.textContent = 'Раунд идёт'; b.disabled = true; st.textContent = 'Ставки откроются в следующем раунде'; }
+  } else {
+    b.textContent = 'Раунд завершён'; b.disabled = true;
+    if (bet > 0 && !cashed) st.textContent = 'Краш на ' + crashPoint.toFixed(2) + 'x. Потеряно ' + fmt(bet);
+    else if (cashed) st.textContent = 'Прибыль +' + fmt(lastWin) + ' монет';
+    else st.textContent = 'Краш на ' + crashPoint.toFixed(2) + 'x';
+  }
+  const showBonus = balance < 10 && bet <= 0;
+  $('bonusBtn').style.display = showBonus ? 'block' : 'none';
+}
+$('mainBtn').addEventListener('click', () => {
+  if (state === 'wait') { bet > 0 ? cancelBet() : placeBet(); }
+  else if (state === 'run') cashOut();
+  updateUI();
+});
+$('betInp').addEventListener('input', updateUI);
+$('qHalf').addEventListener('click', () => { $('betInp').value = Math.max(1, Math.floor(readBet() / 2)); updateUI(); });
+$('qDbl').addEventListener('click', () => { $('betInp').value = Math.min(Math.max(balance, 1), Math.max(1, readBet() * 2)); updateUI(); });
+$('qMax').addEventListener('click', () => { $('betInp').value = Math.max(1, Math.floor(balance)); updateUI(); });
+$('bonusBtn').addEventListener('click', () => { balance += 500; save(); renderBalance(true); toast('Бонус +500 монет'); });
+
+/* отрисовка графика */
+function niceStep(range){
+  const raw = range / 4, p = Math.pow(10, Math.floor(Math.log10(raw))), f = raw / p;
+  return (f < 1.5 ? 1 : f < 3.5 ? 2 : f < 7.5 ? 5 : 10) * p;
+}
+function draw(now){
+  if (!W || !H) return;
+  ctx.clearRect(0, 0, W, H);
+  const padL = 46, padR = 16, padT = 16, padB = 24;
+  const gw = W - padL - padR, gh = H - padT - padB;
+
+  let t = 0;
+  if (state === 'run') t = (now - tStart) / 1000;
+  else if (state === 'crashed') t = Math.log(crashPoint) / K;
+  const tMax = Math.max(8, t * 1.12);
+  const yMax = Math.max(2, mult * 1.18);
+  const X = s => padL + (s / tMax) * gw;
+  const Y = m => padT + gh - ((m - 1) / (yMax - 1)) * gh;
+
+  // сетка и подписи
+  ctx.font = '11px "Trebuchet MS",system-ui,sans-serif';
+  ctx.textBaseline = 'middle'; ctx.textAlign = 'right';
+  const step = niceStep(yMax - 1);
+  for (let v = 1; v <= yMax + 1e-9; v += step) {
+    const y = Y(v);
+    ctx.strokeStyle = 'rgba(120,130,220,.14)'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(W - padR, y); ctx.stroke();
+    ctx.fillStyle = '#8b90b8'; ctx.fillText(v.toFixed(2) + 'x', padL - 6, y);
+  }
+  ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+  const tStep = tMax > 30 ? 10 : tMax > 14 ? 5 : 2;
+  for (let s = 0; s <= tMax; s += tStep) {
+    ctx.fillStyle = '#8b90b8'; ctx.fillText(s + 'c', X(s), H - padB + 6);
+    ctx.strokeStyle = 'rgba(120,130,220,.08)';
+    ctx.beginPath(); ctx.moveTo(X(s), padT); ctx.lineTo(X(s), padT + gh); ctx.stroke();
+  }
+
+  const crashed = state === 'crashed';
+  const col = crashed ? '#ff3b5c' : (cashed ? '#ffb800' : '#00f0ff');
+  const col2 = crashed ? '#ff3b5c' : '#ff2bd6';
+
+  if (state !== 'wait') {
+    const N = 140, pts = [];
+    for (let i = 0; i <= N; i++) {
+      const s = (i / N) * t;
+      pts.push([X(s), Y(Math.exp(K * s))]);
+    }
+    // заливка
+    const g = ctx.createLinearGradient(0, padT, 0, padT + gh);
+    g.addColorStop(0, crashed ? 'rgba(255,59,92,.28)' : 'rgba(0,240,255,.25)');
+    g.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.beginPath(); ctx.moveTo(pts[0][0], padT + gh);
+    pts.forEach(p => ctx.lineTo(p[0], p[1]));
+    ctx.lineTo(pts[N][0], padT + gh); ctx.closePath(); ctx.fillStyle = g; ctx.fill();
+    // линия с неоновым свечением
+    const lg = ctx.createLinearGradient(padL, 0, W - padR, 0);
+    lg.addColorStop(0, col); lg.addColorStop(1, col2);
+    ctx.save();
+    ctx.shadowColor = col; ctx.shadowBlur = 16;
+    ctx.strokeStyle = lg; ctx.lineWidth = 3.5; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+    ctx.beginPath(); pts.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.stroke();
+    // точка на конце
+    const e = pts[N];
+    ctx.fillStyle = '#fff'; ctx.shadowBlur = 22;
+    ctx.beginPath(); ctx.arc(e[0], e[1], crashed ? 6 : 5, 0, 7); ctx.fill();
+    ctx.restore();
+  } else {
+    ctx.strokeStyle = 'rgba(0,240,255,.35)'; ctx.setLineDash([6, 6]); ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(padL, Y(1)); ctx.lineTo(W - padR, Y(1)); ctx.stroke(); ctx.setLineDash([]);
+  }
+
+  // крупный множитель
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  const cx = padL + gw / 2, cy = padT + gh * 0.38;
+  ctx.save(); ctx.shadowColor = col; ctx.shadowBlur = 26; ctx.fillStyle = '#fff';
+  if (state === 'wait') {
+    const left = Math.max(0, (WAIT_MS - (now - tPhase)) / 1000);
+    ctx.font = '700 18px "Trebuchet MS",system-ui,sans-serif'; ctx.fillStyle = '#8b90b8'; ctx.shadowBlur = 0;
+    ctx.fillText('Старт через', cx, cy - 26);
+    ctx.font = '800 54px "Trebuchet MS",system-ui,sans-serif'; ctx.fillStyle = '#00f0ff'; ctx.shadowBlur = 24;
+    ctx.fillText(left.toFixed(1) + 'c', cx, cy + 14);
+  } else {
+    ctx.font = '800 ' + Math.min(64, W / 5.2) + 'px "Trebuchet MS",system-ui,sans-serif';
+    ctx.fillStyle = crashed ? '#ff3b5c' : '#fff';
+    ctx.fillText(mult.toFixed(2) + 'x', cx, cy);
+    if (crashed) {
+      ctx.font = '800 20px "Trebuchet MS",system-ui,sans-serif'; ctx.shadowBlur = 12;
+      ctx.fillText('КРАШ', cx, cy + 40);
+    } else if (cashed) {
+      ctx.font = '700 16px "Trebuchet MS",system-ui,sans-serif'; ctx.fillStyle = '#ffb800'; ctx.shadowBlur = 10;
+      ctx.fillText('Вы вышли на ' + cashMult.toFixed(2) + 'x', cx, cy + 40);
+    }
+  }
+  ctx.restore();
+}
+
+let lastLabel = 0;
+function loop(now){
+  if (state === 'wait') {
+    if (now - tPhase >= WAIT_MS) startRun();
+  } else if (state === 'run') {
+    const t = (now - tStart) / 1000;
+    mult = Math.exp(K * t);
+    if (mult >= crashPoint) doCrash();
+    else if (bet > 0 && !cashed && now - lastLabel > 60) { lastLabel = now; updateUI(); }
+  } else if (state === 'crashed') {
+    if (now - tPhase >= AFTER_MS) { if (bet > 0) bet = 0; newRound(); }
+  }
+  draw(now);
+  requestAnimationFrame(loop);
+}
+
+/* ---------- КЕЙСЫ ---------- */
+function totalW(c){ return c.drops.reduce((s, d) => s + d[1], 0); }
+function renderCases(){
+  const box = $('casesList'); box.innerHTML = '';
+  CASES.forEach(c => {
+    const tw = totalW(c);
+    const el = document.createElement('div');
+    el.className = 'case'; el.style.setProperty('--cc', c.color);
+    const drops = c.drops.map(([id, w]) => {
+      const ch = CHARS[id];
+      return '<span class="drop" style="--rc:' + RAR[ch.r].color + '">' + ch.em + ' ' + ch.name +
+             ' <b>' + (w / tw * 100).toFixed(w / tw * 100 % 1 ? 1 : 0) + '%</b></span>';
+    }).join('');
+    el.innerHTML =
+      '<div class="case-head"><div class="case-ico">' + c.ico + '</div>' +
+      '<div><div class="case-name">' + c.name + '</div><div class="case-price">🪙 ' + fmt(c.price) + '</div></div>' +
+      '<button class="open-btn" data-case="' + c.id + '">Открыть</button></div>' +
+      '<div class="drops">' + drops + '</div>';
+    box.appendChild(el);
+  });
+}
+$('casesList').addEventListener('click', e => {
+  const b = e.target.closest('.open-btn'); if (b) openCase(b.dataset.case);
+});
+
+let opening = false;
+function roll(c){
+  let r = Math.random() * totalW(c);
+  for (const [id, w] of c.drops) { if ((r -= w) < 0) return id; }
+  return c.drops[0][0];
+}
+function openCase(cid){
+  if (opening) return;
+  const c = CASES.find(x => x.id === cid);
+  if (balance < c.price) { haptic('err'); return toast('Недостаточно монет для кейса'); }
+  opening = true;
+  balance -= c.price; save(); renderBalance(true);
+  const won = roll(c), ch = CHARS[won];
+  const modal = $('modal'), mbox = $('mbox');
+  mbox.style.setProperty('--rc', c.color);
+  mbox.innerHTML = '<div class="big spin" id="mEm">' + c.ico + '</div><div class="t">Открываем…</div><div class="s"></div>';
+  modal.classList.add('show');
+  const pool = c.drops.map(d => CHARS[d[0]].em);
+  let n = 0;
+  const iv = setInterval(() => {
+    $('mEm').textContent = pool[Math.floor(Math.random() * pool.length)]; n++; haptic();
+    if (n > 22) { clearInterval(iv); reveal(); }
+  }, 90);
+  function reveal(){
+    const item = {uid: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), id: won};
+    inv.push(item); save();
+    mbox.style.setProperty('--rc', RAR[ch.r].color);
+    mbox.innerHTML =
+      '<div class="big">' + ch.em + '</div><div class="t">' + ch.name + '</div>' +
+      '<div class="s">' + RAR[ch.r].name + ' · стоимость ' + fmt(ch.v) + '</div>' +
+      '<div class="acts"><button class="a-sell" id="mSell">Продать</button><button class="a-keep" id="mKeep">В инвентарь</button></div>';
+    haptic('ok');
+    $('mKeep').onclick = () => { modal.classList.remove('show'); opening = false; renderInv(); };
+    $('mSell').onclick = () => { sellItem(item.uid); modal.classList.remove('show'); opening = false; };
+  }
+}
+
+/* ---------- ИНВЕНТАРЬ ---------- */
+function renderInv(){
+  const g = $('invGrid'); g.innerHTML = '';
+  const total = inv.reduce((s, i) => s + CHARS[i.id].v, 0);
+  $('invSum').textContent = inv.length ? 'Персонажей: ' + inv.length + ' на ' + fmt(total) + ' монет' : '';
+  $('sellAll').style.display = inv.length ? '' : 'none';
+  if (!inv.length) {
+    g.innerHTML = '<div class="empty" style="grid-column:1/-1">В инвентаре пока пусто.<br>Откройте кейс во вкладке «Кейсы», чтобы получить первого персонажа.</div>';
+    return;
+  }
+  const order = {legendary: 0, epic: 1, rare: 2, common: 3};
+  inv.slice().sort((a, b) => order[CHARS[a.id].r] - order[CHARS[b.id].r]).forEach(i => {
+    const ch = CHARS[i.id];
+    const el = document.createElement('div');
+    el.className = 'card'; el.style.setProperty('--rc', RAR[ch.r].color);
+    el.innerHTML = '<div class="em">' + ch.em + '</div><div class="nm">' + ch.name + '</div>' +
+      '<div class="rt">' + RAR[ch.r].name + '</div>' +
+      '<button data-uid="' + i.uid + '">Продать за ' + fmt(ch.v) + '</button>';
+    g.appendChild(el);
+  });
+}
+function sellItem(uid){
+  const idx = inv.findIndex(i => i.uid === uid); if (idx < 0) return;
+  const ch = CHARS[inv[idx].id];
+  inv.splice(idx, 1); balance += ch.v; save(); renderBalance(true); renderInv();
+  haptic('ok'); toast(ch.name + ' продан за ' + fmt(ch.v) + ' монет');
+}
+$('invGrid').addEventListener('click', e => {
+  const b = e.target.closest('button[data-uid]'); if (b) sellItem(b.dataset.uid);
+});
+$('sellAll').addEventListener('click', () => {
+  if (!inv.length) return;
+  const total = inv.reduce((s, i) => s + CHARS[i.id].v, 0);
+  if (!window.confirm('Продать всех персонажей (' + inv.length + ') за ' + fmt(total) + ' монет?')) return;
+  inv = []; balance += total; save(); renderBalance(true); renderInv();
+  haptic('ok'); toast('Продано на ' + fmt(total) + ' монет');
+});
+
+/* ---------- Старт ---------- */
+async function boot(){
+  await loadRemote();
+  $('loader').classList.add('hide');
+  if (!remoteReady) { toast('Сервер недоступен. Прогресс пока не сохраняется'); setTimeout(retryLoad, 10000); }
+  renderBalance(false);
+  renderHist();
+  renderCases();
+  renderInv();
+  resize();
+  newRound();
+  requestAnimationFrame(loop);
+}
+boot();
+})();
+</script>
 </body>
 </html>
