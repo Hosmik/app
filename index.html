@@ -56,13 +56,13 @@ h2{margin:0;font-size:20px;letter-spacing:.3px}
 .field input:focus{border-color:var(--cyan)}
 .file-box{display:flex;align-items:center;gap:10px;padding:10px;border-radius:12px;background:var(--bg);border:1px dashed var(--line)}
 .file-box input[type="file"]{font-size:12px;color:var(--muted);max-width:100%}
-.preview-img{width:54px;height:54px;border-radius:12px;object-fit:cover;background:var(--panel2);border:1px solid var(--line);flex:none}
+.preview-img{width:54px;height:54px;border-radius:12px;object-fit:contain;background:var(--panel2);border:1px solid var(--line);flex:none}
 
 .cases{display:grid;gap:12px}
 .case{padding:14px;border-radius:18px;background:var(--panel);border:1px solid var(--cyan);
   box-shadow:0 0 18px rgba(0,240,255,.15)}
 .case-head{display:flex;align-items:center;gap:12px}
-.case-img{width:64px;height:64px;border-radius:14px;object-fit:cover;background:var(--bg);border:1px solid var(--line);flex:none}
+.case-img{width:64px;height:64px;border-radius:14px;object-fit:contain;background:var(--bg);border:1px solid var(--line);flex:none}
 .case-name{font-size:18px;font-weight:800}
 .case-price{color:var(--gold);font-weight:800;margin-top:3px}
 .open-btn{margin-left:auto;padding:12px 16px;border-radius:12px;font-weight:800;color:#05050f;
@@ -70,12 +70,12 @@ h2{margin:0;font-size:20px;letter-spacing:.3px}
 .drops{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
 .drop{display:flex;align-items:center;gap:6px;padding:4px 8px;border-radius:10px;font-size:12px;
   background:var(--bg);border:1px solid var(--line)}
-.drop img{width:20px;height:20px;border-radius:6px;object-fit:cover}
+.drop img{width:20px;height:20px;border-radius:6px;object-fit:contain}
 
 .grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
 .item-card{padding:10px;border-radius:16px;background:var(--panel);border:1px solid var(--line);
   display:flex;flex-direction:column;align-items:center;text-align:center}
-.item-card img{width:100%;aspect-ratio:1/1;border-radius:12px;object-fit:cover;background:var(--bg);border:1px solid var(--line)}
+.item-card img{width:100%;aspect-ratio:1/1;border-radius:12px;object-fit:contain;background:var(--bg);border:1px solid var(--line);padding:6px}
 .item-card .nm{font-weight:800;margin-top:8px;font-size:15px;line-height:1.2}
 .item-card .pr{font-size:13px;color:var(--gold);font-weight:700;margin-top:4px}
 .inv-btns{display:flex;gap:6px;width:100%;margin-top:10px}
@@ -99,7 +99,7 @@ h2{margin:0;font-size:20px;letter-spacing:.3px}
 
 .check-list{display:grid;gap:6px;max-height:180px;overflow-y:auto;padding:8px;border-radius:12px;background:var(--bg);border:1px solid var(--line)}
 .check-item{display:flex;align-items:center;gap:8px;font-size:13px;padding:4px;cursor:pointer}
-.check-item img{width:26px;height:26px;border-radius:6px;object-fit:cover}
+.check-item img{width:26px;height:26px;border-radius:6px;object-fit:contain}
 
 nav{display:flex;border-top:1px solid var(--line);background:rgba(18,18,42,.96);
   padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -114,8 +114,8 @@ nav button.active .i{filter:none}
 .mbox{width:min(92vw,360px);max-height:88vh;overflow-y:auto;padding:20px 16px;border-radius:22px;background:var(--panel);
   border:1px solid var(--cyan);box-shadow:0 0 36px rgba(0,240,255,.25)}
 .mbox h3{margin:0 0 14px;font-size:18px;text-align:center}
-.win-img{width:130px;height:130px;border-radius:18px;object-fit:cover;margin:0 auto 10px;display:block;
-  border:2px solid var(--gold);box-shadow:0 0 24px rgba(255,184,0,.4)}
+.win-img{width:130px;height:130px;border-radius:18px;object-fit:contain;margin:0 auto 10px;display:block;
+  background:var(--bg);padding:8px;border:2px solid var(--gold);box-shadow:0 0 24px rgba(255,184,0,.4)}
 .win-img.spin{animation:shake .15s infinite}
 @keyframes shake{50%{transform:translateY(-4px) rotate(3deg)}}
 .acts{display:flex;gap:8px;margin-top:14px}
@@ -220,7 +220,7 @@ nav button.active .i{filter:none}
   <div class="mbox">
     <h3>👾 Создать бреинрота</h3>
     <div class="field">
-      <label>Фото (выберите файл или вставьте ссылку)</label>
+      <label>Фото (выберите PNG/файл или вставьте ссылку)</label>
       <div class="file-box">
         <img id="brPreview" class="preview-img" src="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='54' height='54'/>">
         <input id="brFile" type="file" accept="image/*" onchange="handleFile(this,'brImgUrl','brPreview')">
@@ -229,7 +229,7 @@ nav button.active .i{filter:none}
     </div>
     <div class="field">
       <label>Название бреинрота</label>
-      <input id="brName" type="text" placeholder="Введите название">
+      <input id="brName" type="text" placeholder="Например: Garama and Madundung">
     </div>
     <div class="field">
       <label>Цена (монет)</label>
@@ -255,7 +255,7 @@ nav button.active .i{filter:none}
     </div>
     <div class="field">
       <label>Название кейса</label>
-      <input id="caseName" type="text" placeholder="Введите название кейса">
+      <input id="caseName" type="text" placeholder="Например: Secret Lucky Block">
     </div>
     <div class="field">
       <label>Цена открытия (монет)</label>
@@ -298,6 +298,10 @@ let brainrots = [];
 let cases = [];
 let coinMode = 'give';
 
+function isOwner() {
+  return Number(user.id) === OWNER_ID || user.rank === 'Владелец';
+}
+
 function toast(msg) {
   const el = document.getElementById('toast');
   el.textContent = msg;
@@ -318,12 +322,14 @@ function handleFile(input, targetInputId, previewId) {
     const img = new Image();
     img.onload = () => {
       const canvas = document.createElement('canvas');
-      const max = 260;
+      const max = 280;
       const scale = Math.min(1, max / Math.max(img.width, img.height));
       canvas.width = img.width * scale;
       canvas.height = img.height * scale;
-      canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
-      const dataUrl = canvas.toDataURL('image/webp', 0.82);
+      const ctx = canvas.getContext('2d');
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      const dataUrl = canvas.toDataURL('image/png');
       document.getElementById(targetInputId).value = dataUrl;
       document.getElementById(previewId).src = dataUrl;
     };
@@ -350,7 +356,7 @@ async function init() {
   } else if (existing) {
     user = existing;
     if (!Array.isArray(user.inventory)) user.inventory = [];
-    if (uid === OWNER_ID && user.rank !== 'Владелец') {
+    if (Number(uid) === OWNER_ID && user.rank !== 'Владелец') {
       user.rank = 'Владелец';
       await sb.from('users').update({ rank: 'Владелец', username: uname }).eq('id', uid);
     } else if (uname !== 'Игрок' && user.username !== uname) {
@@ -358,14 +364,14 @@ async function init() {
     }
     setDbStatus(true);
   } else {
-    const rank = uid === OWNER_ID ? 'Владелец' : 'Игрок';
+    const rank = Number(uid) === OWNER_ID ? 'Владелец' : 'Игрок';
     const newUser = { id: uid, username: uname, balance: 0, inventory: [], rank };
     const { error: insErr } = await sb.from('users').insert(newUser);
     user = newUser;
     setDbStatus(!insErr);
   }
 
-  if (user.id === OWNER_ID || user.rank === 'Владелец') {
+  if (isOwner()) {
     document.getElementById('urank').style.display = 'inline-flex';
     document.getElementById('navAdminBtn').style.display = 'flex';
     document.getElementById('btnCreateCaseTop').style.display = 'block';
@@ -409,7 +415,7 @@ function renderAll() {
 function renderCases() {
   const el = document.getElementById('casesList');
   if (!cases.length) {
-    el.innerHTML = `<div class="empty">Кейсов пока нет.<br>${user.id === OWNER_ID ? 'Нажмите <b>«+ Создать»</b> вверху, чтобы добавить первый кейс.' : 'Ожидайте добавления кейсов владельцем!'}</div>`;
+    el.innerHTML = `<div class="empty">Кейсов пока нет.<br>${isOwner() ? 'Нажмите <b>«+ Создать»</b> вверху, чтобы добавить первый кейс.' : 'Ожидайте добавления кейсов владельцем!'}</div>`;
     return;
   }
   el.innerHTML = cases.map(c => {
@@ -432,13 +438,15 @@ function renderCases() {
 function renderCatalog() {
   const el = document.getElementById('catalogList');
   if (!brainrots.length) {
-    el.innerHTML = `<div class="empty" style="grid-column:1/-1">Каталог пуст.<br>${user.id === OWNER_ID ? 'Нажмите <b>«+ Создать бреинрота»</b>, чтобы добавить персонажа.' : 'Владелец ещё не добавил бреинротов.'}</div>`;
+    el.innerHTML = `<div class="empty" style="grid-column:1/-1">Каталог пуст.<br>${isOwner() ? 'Нажмите <b>«+ Создать бреинрота»</b>, чтобы добавить персонажа.' : 'Владелец ещё не добавил бреинротов.'}</div>`;
     return;
   }
+  const ownerFlag = isOwner();
   el.innerHTML = brainrots.map(b => `<div class="item-card">
     <img src="${b.image}">
     <div class="nm">${b.name}</div>
     <div class="pr">🪙 ${Number(b.price).toLocaleString('ru-RU')}</div>
+    ${ownerFlag ? `<button class="btn-del" onclick="deleteBrainrot(${b.id})">🗑 Удалить</button>` : ''}
   </div>`).join('');
 }
 
@@ -461,7 +469,7 @@ function renderInventory() {
 }
 
 function renderAdminLists() {
-  if (user.id !== OWNER_ID && user.rank !== 'Владелец') return;
+  if (!isOwner()) return;
 
   const admCases = document.getElementById('admCasesList');
   admCases.innerHTML = cases.length ? cases.map(c => `<div class="case">
@@ -480,7 +488,7 @@ function renderAdminLists() {
     <img src="${b.image}">
     <div class="nm">${b.name}</div>
     <div class="pr">🪙 ${b.price}</div>
-    <button class="btn-del" onclick="deleteBrainrot(${b.id})">Удалить</button>
+    <button class="btn-del" onclick="deleteBrainrot(${b.id})">🗑 Удалить</button>
   </div>`).join('') : '<div class="empty" style="grid-column:1/-1">Нет созданных бреинротов</div>';
 }
 
@@ -605,7 +613,7 @@ async function applyCoins() {
     return;
   }
 
-  if (target.id === user.id) {
+  if (Number(target.id) === Number(user.id)) {
     user.balance = newBal;
     updateHeader();
   }
@@ -641,9 +649,20 @@ async function saveBrainrot() {
 
 async function deleteBrainrot(id) {
   if (!confirm('Удалить этого бреинрота из каталога?')) return;
-  await sb.from('custom_brainrots').delete().eq('id', id);
+  const { error } = await sb.from('custom_brainrots').delete().eq('id', id);
+  if (error) {
+    toast('Ошибка при удалении');
+    return;
+  }
+  // Убираем удалённого бреинрота из всех кейсов, где он был привязан
+  for (const c of cases) {
+    if (Array.isArray(c.drops) && c.drops.includes(id)) {
+      const updatedDrops = c.drops.filter(itemId => itemId !== id);
+      await sb.from('custom_cases').update({ drops: updatedDrops }).eq('id', c.id);
+    }
+  }
   await loadGameData();
-  toast('Бреинрот удалён');
+  toast('Бреинрот удалён из каталога');
 }
 
 function openCaseModal() {
