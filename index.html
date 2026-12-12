@@ -97,8 +97,8 @@ h2{margin:0;font-size:20px;letter-spacing:.3px}
 .empty{padding:36px 16px;text-align:center;color:var(--muted);line-height:1.5;background:var(--panel);
   border-radius:16px;border:1px dashed var(--line)}
 
-.subtabs{display:flex;gap:6px;margin-bottom:14px;background:var(--panel);padding:5px;border-radius:14px;border:1px solid var(--line)}
-.subtabs button{flex:1;padding:9px 6px;border-radius:10px;background:none;color:var(--muted);font-weight:800;font-size:12px}
+.subtabs{display:flex;gap:6px;margin-bottom:14px;background:var(--panel);padding:5px;border-radius:14px;border:1px solid var(--line);overflow-x:auto}
+.subtabs button{flex:1;padding:9px 6px;border-radius:10px;background:none;color:var(--muted);font-weight:800;font-size:12px;white-space:nowrap}
 .subtabs button.active{background:var(--panel2);color:var(--cyan);border:1px solid rgba(0,240,255,.4)}
 
 .toggle-wrap{display:flex;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:4px;margin-bottom:12px}
@@ -152,6 +152,9 @@ body.pc-mode #uname{max-width:300px}
   box-shadow:0 6px 24px rgba(0,0,0,.5);display:none;white-space:nowrap}
 .req-card{padding:12px;border-radius:14px;background:var(--panel);border:1px solid var(--line);margin-bottom:10px;
   display:flex;align-items:center;justify-content:space-between;gap:10px}
+.status-banner{padding:10px 12px;border-radius:12px;font-size:12px;line-height:1.4;margin-bottom:12px}
+.status-banner.warn{background:rgba(255,184,0,.12);border:1px solid var(--gold);color:var(--gold)}
+.status-banner.ok{background:rgba(57,255,136,.12);border:1px solid var(--green);color:var(--green)}
 </style>
 </head>
 <body>
@@ -213,6 +216,7 @@ body.pc-mode #uname{max-width:300px}
           <button onclick="switchAdminTab('cases',this)">📦 Кейсы</button>
           <button onclick="switchAdminTab('catalog',this)">👾 Каталог</button>
           <button onclick="switchAdminTab('withdraws',this)">📤 Выводы</button>
+          <button onclick="switchAdminTab('bot',this)">🤖 Бот</button>
         </div>
 
         <div id="adm-coins" class="card-box">
@@ -243,6 +247,24 @@ body.pc-mode #uname{max-width:300px}
 
         <div id="adm-withdraws" style="display:none">
           <div id="admWithdrawList"></div>
+        </div>
+
+        <!-- НАСТРОЙКА УВЕДОМЛЕНИЙ БОТА В ТГ -->
+        <div id="adm-bot" class="card-box" style="display:none">
+          <div id="botStatusBanner" class="status-banner warn">
+            Токен бота ещё не настроен — уведомления в личку Telegram не приходят.
+          </div>
+          <div class="field">
+            <label>Токен вашего бота от @BotFather (сохранится в базу для всех игроков):</label>
+            <input id="admBotToken" type="text" placeholder="1234567890:AAH...">
+          </div>
+          <div style="display:flex;gap:8px">
+            <button class="btn-primary" style="flex:1" onclick="saveBotToken()">💾 Сохранить токен</button>
+            <button class="btn-cancel" style="padding:11px 14px;border-radius:12px;font-weight:800" onclick="testBotNotification()">🔔 Тест в ЛС</button>
+          </div>
+          <div style="font-size:12px;color:var(--muted);margin-top:10px;line-height:1.45">
+            ⚠️ Обязательно нажмите <b>/start</b> в личных сообщениях вашего бота, иначе Telegram не разрешит боту отправлять вам уведомления о выводах.
+          </div>
         </div>
       </section>
     </main>
@@ -348,8 +370,7 @@ body.pc-mode #uname{max-width:300px}
 const SUPABASE_URL = 'https://bnxuduqsclnvplreyjye.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_exttJeLGnv-vJxWyA7hw4g_XV7lqxjr';
 const OWNER_ID = 8044175101;
-// ВСТАВЬТЕ СЮДА ТОКЕН ВАШЕГО БОТА ОТ @BotFather, ЧТОБЫ ПРИХОДИЛИ УВЕДОМЛЕНИЯ О ВЫВОДЕ В ЛС:
-const BOT_TOKEN = '';
+let BOT_TOKEN = '';
 
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 const tg = window.Telegram?.WebApp;
@@ -378,7 +399,6 @@ function setDbStatus(ok) {
   document.getElementById('dbDot').className = 'dot ' + (ok ? 'ok' : 'err');
 }
 
-// ПК режим (автоопределение + ручное переключение)
 function applyPcMode(enabled) {
   document.body.classList.toggle('pc-mode', enabled);
   const btn = document.getElementById('pcModeBtn');
@@ -413,6 +433,85 @@ function handleFile(input, targetInputId, previewId) {
     img.src = e.target.result;
   };
   reader.readAsDataURL(file);
+}
+
+async function loadBotToken() {
+  // Загружаем токен бота из профиля владельца в базе Supabase, чтобы он был доступен всем игрокам при выводе
+  const { data } = await sb.from('users').select('bot_token').eq('id', OWNER_ID).maybeSingle();
+  if (data && data.bot_token) {
+    BOT_TOKEN = data.bot_token.trim();
+  }
+  updateBotStatusUI();
+}
+
+function updateBotStatusUI() {
+  const banner = document.getElementById('botStatusBanner');
+  const inp = document.getElementById('admBotToken');
+  if (!banner || !inp) return;
+  if (BOT_TOKEN) {
+    inp.value = BOT_TOKEN;
+    banner.className = 'status-banner ok';
+    banner.textContent = '✅ Токен бота подключён! Уведомления о выводах отправляются вам в Telegram.';
+  } else {
+    banner.className = 'status-banner warn';
+    banner.textContent = '⚠️ Токен бота не указан — вставьте токен от @BotFather ниже.';
+  }
+}
+
+async function saveBotToken() {
+  const token = document.getElementById('admBotToken').value.trim();
+  if (!token || !token.includes(':')) {
+    toast('Введите корректный токен от @BotFather!');
+    return;
+  }
+  const { error } = await sb.from('users').update({ bot_token: token }).eq('id', OWNER_ID);
+  if (error) {
+    toast('Ошибка сохранения! Выполните SQL для колонки bot_token.');
+    return;
+  }
+  BOT_TOKEN = token;
+  updateBotStatusUI();
+  toast('Токен бота сохранён!');
+}
+
+async function sendTelegramWithdrawNotify(tgUsername, robloxNick, itemName, itemPrice) {
+  if (!BOT_TOKEN) return false;
+  // Формат сообщения строго по вашему запросу:
+  // В самом верху юзернейм, затем сумма монет, внизу бреинрот
+  const text = `${tgUsername}
+🪙 Сумма: ${Number(itemPrice).toLocaleString('ru-RU')} монет
+🎮 Ник в Roblox: ${robloxNick}
+👾 Бреинрот: ${itemName}`;
+
+  try {
+    const res = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        chat_id: OWNER_ID,
+        text: text
+      })
+    });
+    const json = await res.json();
+    return !!json.ok;
+  } catch (e) {
+    return false;
+  }
+}
+
+async function testBotNotification() {
+  const token = document.getElementById('admBotToken').value.trim() || BOT_TOKEN;
+  if (!token) {
+    toast('Сначала вставьте токен бота!');
+    return;
+  }
+  BOT_TOKEN = token;
+  const ok = await sendTelegramWithdrawNotify(user.username || '@Владелец', 'TestRobloxNick', 'Тестовый Бреинрот', 1000);
+  if (ok) {
+    toast('✅ Тестовое сообщение отправлено вам в ЛС!');
+  } else {
+    toast('❌ Ошибка! Проверьте токен и нажмите /start в боте.');
+  }
 }
 
 async function init() {
@@ -461,6 +560,7 @@ async function init() {
   }
 
   updateHeader();
+  await loadBotToken();
   await loadGameData();
 }
 
@@ -657,7 +757,6 @@ async function sellItem(idx) {
   toast(`Продано: +${item.price} 🪙`);
 }
 
-// Открытие меню вывода с вводом ника Roblox
 function openWithdrawModal(idx) {
   const item = user.inventory[idx];
   if (!item) return;
@@ -695,19 +794,8 @@ async function confirmWithdraw() {
     item_price: Number(item.price)
   });
 
-  // Отправка сообщения в Telegram владельцу через Bot API (если указан BOT_TOKEN)
-  if (BOT_TOKEN) {
-    const msgText = `📤 Новая заявка на вывод!
-
-👤 Игрок: ${user.username} (ID: ${user.id})
-🎮 Ник в Roblox: ${robloxNick}
-👾 Бреинрот: ${item.name} (🪙 ${item.price})`;
-    fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ chat_id: OWNER_ID, text: msgText })
-    }).catch(() => {});
-  }
+  if (!BOT_TOKEN) await loadBotToken();
+  await sendTelegramWithdrawNotify(user.username || `ID:${user.id}`, robloxNick, item.name, item.price);
 
   toast(`Заявка на вывод «${item.name}» отправлена!`);
   if (isOwner()) await loadGameData();
@@ -856,7 +944,7 @@ function switchView(name, btn) {
 }
 
 function switchAdminTab(tab, btn) {
-  ['coins', 'cases', 'catalog', 'withdraws'].forEach(t => {
+  ['coins', 'cases', 'catalog', 'withdraws', 'bot'].forEach(t => {
     document.getElementById('adm-' + t).style.display = t === tab ? 'block' : 'none';
   });
   document.querySelectorAll('.subtabs button').forEach(b => b.classList.remove('active'));
