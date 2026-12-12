@@ -22,16 +22,24 @@ body{display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0px)
 button{font:inherit;color:inherit;border:0;cursor:pointer}
 input{font:inherit;color:var(--text)}
 
+.app-shell{display:flex;flex-direction:column;height:100%;width:100%;max-width:1100px;margin:0 auto;position:relative}
+
 .top{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;
-  border-bottom:1px solid var(--line);background:rgba(18,18,42,.85);backdrop-filter:blur(8px);gap:8px}
+  border-bottom:1px solid var(--line);background:rgba(18,18,42,.88);backdrop-filter:blur(8px);gap:10px}
 .user{display:flex;align-items:center;gap:10px;min-width:0}
-.ava{width:36px;height:36px;border-radius:50%;flex:none;display:grid;place-items:center;font-weight:800;
+.ava{width:38px;height:38px;border-radius:50%;flex:none;display:grid;place-items:center;font-weight:800;
   background:linear-gradient(135deg,var(--cyan),var(--pink));color:#080812;overflow:hidden}
 .ava img{width:100%;height:100%;object-fit:cover}
 .uinfo{min-width:0;display:flex;flex-direction:column;gap:2px}
-#uname{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:44vw;font-size:15px}
+#uname{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:36vw;font-size:15px}
 .rank-badge{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:800;padding:2px 8px;
   border-radius:999px;background:rgba(255,184,0,.15);border:1px solid var(--gold);color:var(--gold);width:fit-content}
+
+.top-right{display:flex;align-items:center;gap:8px;flex:none}
+.pc-toggle{padding:7px 11px;border-radius:999px;font-size:12px;font-weight:800;
+  background:var(--panel2);border:1px solid var(--line);color:var(--muted);transition:.15s}
+.pc-toggle.active{border-color:var(--pink);color:var(--pink);box-shadow:0 0 12px rgba(255,43,214,.35)}
+
 .bal{display:flex;align-items:center;gap:6px;padding:7px 12px;border-radius:999px;flex:none;
   background:var(--panel2);border:1px solid var(--cyan);box-shadow:0 0 14px rgba(0,240,255,.3)}
 .dot{width:8px;height:8px;border-radius:50%;background:var(--muted)}
@@ -39,10 +47,11 @@ input{font:inherit;color:var(--text)}
 .dot.err{background:var(--red);box-shadow:0 0 8px var(--red)}
 .bal b{font-size:16px;color:var(--cyan);font-variant-numeric:tabular-nums}
 
+.body-wrap{flex:1;min-height:0;display:flex;flex-direction:column;position:relative}
 main{flex:1;min-height:0;position:relative}
-.view{position:absolute;inset:0;overflow-y:auto;padding:14px 14px 20px;display:none}
+.view{position:absolute;inset:0;overflow-y:auto;padding:14px 14px 24px;display:none}
 .view.active{display:block}
-.sec-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+.sec-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}
 h2{margin:0;font-size:20px;letter-spacing:.3px}
 
 .btn-primary{padding:11px 16px;border-radius:12px;font-weight:800;color:#05050f;
@@ -89,7 +98,7 @@ h2{margin:0;font-size:20px;letter-spacing:.3px}
   border-radius:16px;border:1px dashed var(--line)}
 
 .subtabs{display:flex;gap:6px;margin-bottom:14px;background:var(--panel);padding:5px;border-radius:14px;border:1px solid var(--line)}
-.subtabs button{flex:1;padding:9px 6px;border-radius:10px;background:none;color:var(--muted);font-weight:800;font-size:13px}
+.subtabs button{flex:1;padding:9px 6px;border-radius:10px;background:none;color:var(--muted);font-weight:800;font-size:12px}
 .subtabs button.active{background:var(--panel2);color:var(--cyan);border:1px solid rgba(0,240,255,.4)}
 
 .toggle-wrap{display:flex;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:4px;margin-bottom:12px}
@@ -109,9 +118,26 @@ nav button .i{font-size:20px;filter:grayscale(1) opacity(.7)}
 nav button.active{color:var(--cyan);text-shadow:0 0 10px rgba(0,240,255,.6)}
 nav button.active .i{filter:none}
 
+/* ПК РЕЖИМ */
+body.pc-mode .body-wrap{flex-direction:row}
+body.pc-mode nav{
+  order:-1;flex-direction:column;width:210px;flex:none;
+  border-top:0;border-right:1px solid var(--line);padding:14px 10px;gap:8px;justify-content:flex-start
+}
+body.pc-mode nav button{
+  flex:none;flex-direction:row;justify-content:flex-start;gap:12px;padding:12px 14px;
+  border-radius:14px;font-size:15px;text-align:left
+}
+body.pc-mode nav button.active{background:var(--panel2);border:1px solid rgba(0,240,255,.35)}
+body.pc-mode .grid{grid-template-columns:repeat(auto-fill,minmax(175px,1fr));gap:14px}
+body.pc-mode .cases{grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:14px}
+body.pc-mode .view{padding:20px 24px 30px}
+body.pc-mode #uname{max-width:300px}
+
+/* Модальные окна */
 .modal{position:fixed;inset:0;z-index:30;display:none;place-items:center;padding:16px;background:rgba(5,5,15,.85);backdrop-filter:blur(6px)}
 .modal.show{display:grid}
-.mbox{width:min(92vw,360px);max-height:88vh;overflow-y:auto;padding:20px 16px;border-radius:22px;background:var(--panel);
+.mbox{width:min(92vw,380px);max-height:88vh;overflow-y:auto;padding:20px 16px;border-radius:22px;background:var(--panel);
   border:1px solid var(--cyan);box-shadow:0 0 36px rgba(0,240,255,.25)}
 .mbox h3{margin:0 0 14px;font-size:18px;text-align:center}
 .win-img{width:130px;height:130px;border-radius:18px;object-fit:contain;margin:0 auto 10px;display:block;
@@ -124,97 +150,131 @@ nav button.active .i{filter:none}
 .toast{position:fixed;top:64px;left:50%;transform:translateX(-50%);z-index:50;padding:10px 16px;border-radius:12px;
   background:var(--panel2);border:1px solid var(--cyan);color:var(--text);font-weight:700;font-size:13px;
   box-shadow:0 6px 24px rgba(0,0,0,.5);display:none;white-space:nowrap}
+.req-card{padding:12px;border-radius:14px;background:var(--panel);border:1px solid var(--line);margin-bottom:10px;
+  display:flex;align-items:center;justify-content:space-between;gap:10px}
 </style>
 </head>
 <body>
 
 <div id="toast" class="toast"></div>
 
-<header class="top">
-  <div class="user">
-    <div class="ava" id="ava">И</div>
-    <div class="uinfo">
-      <div id="uname">Загрузка...</div>
-      <div id="urank" class="rank-badge" style="display:none">👑 Владелец</div>
+<div class="app-shell">
+  <header class="top">
+    <div class="user">
+      <div class="ava" id="ava">И</div>
+      <div class="uinfo">
+        <div id="uname">Загрузка...</div>
+        <div id="urank" class="rank-badge" style="display:none">👑 Владелец</div>
+      </div>
+    </div>
+    <div class="top-right">
+      <button id="pcModeBtn" class="pc-toggle" onclick="togglePcMode()" title="Переключить вид ПК / Телефон">🖥 ПК</button>
+      <div class="bal">
+        <span id="dbDot" class="dot" title="Статус базы"></span>
+        <span>🪙</span>
+        <b id="balVal">0</b>
+      </div>
+    </div>
+  </header>
+
+  <div class="body-wrap">
+    <main>
+      <section id="v-cases" class="view active">
+        <div class="sec-head">
+          <h2>📦 Кейсы</h2>
+          <button id="btnCreateCaseTop" class="btn-primary" style="display:none;padding:8px 12px;font-size:13px" onclick="openCaseModal()">+ Создать</button>
+        </div>
+        <div id="casesList" class="cases"></div>
+      </section>
+
+      <section id="v-catalog" class="view">
+        <div class="sec-head">
+          <h2>👾 Каталог</h2>
+          <button id="btnCreateBrTop" class="btn-primary" style="display:none;padding:8px 12px;font-size:13px" onclick="openBrModal()">+ Создать бреинрота</button>
+        </div>
+        <div id="catalogList" class="grid"></div>
+      </section>
+
+      <section id="v-inv" class="view">
+        <div class="sec-head">
+          <h2>🎒 Инвентарь</h2>
+          <span id="invCount" style="color:var(--muted);font-size:13px;font-weight:700">0 шт.</span>
+        </div>
+        <div id="invList" class="grid"></div>
+      </section>
+
+      <section id="v-admin" class="view">
+        <div class="sec-head">
+          <h2>👑 Панель Владельца</h2>
+        </div>
+
+        <div class="subtabs">
+          <button class="active" onclick="switchAdminTab('coins',this)">💰 Монеты</button>
+          <button onclick="switchAdminTab('cases',this)">📦 Кейсы</button>
+          <button onclick="switchAdminTab('catalog',this)">👾 Каталог</button>
+          <button onclick="switchAdminTab('withdraws',this)">📤 Выводы</button>
+        </div>
+
+        <div id="adm-coins" class="card-box">
+          <div class="toggle-wrap">
+            <button id="modeGive" class="toggle-opt active give" onclick="setCoinMode('give')">➕ Дать</button>
+            <button id="modeTake" class="toggle-opt take" onclick="setCoinMode('take')">➖ Забрать</button>
+          </div>
+          <div class="field">
+            <label>Username игрока (например: @Krik838 или Krik838)</label>
+            <input id="admUser" type="text" placeholder="@username">
+          </div>
+          <div class="field">
+            <label>Количество монет</label>
+            <input id="admAmount" type="number" placeholder="1000" min="1">
+          </div>
+          <button id="admCoinSubmit" class="btn-primary" style="width:100%" onclick="applyCoins()">Выдать монеты</button>
+        </div>
+
+        <div id="adm-cases" style="display:none">
+          <button class="btn-primary" style="width:100%;margin-bottom:12px" onclick="openCaseModal()">➕ Создать кейс</button>
+          <div id="admCasesList" class="cases"></div>
+        </div>
+
+        <div id="adm-catalog" style="display:none">
+          <button class="btn-primary" style="width:100%;margin-bottom:12px" onclick="openBrModal()">➕ Создать бреинрота</button>
+          <div id="admCatalogList" class="grid"></div>
+        </div>
+
+        <div id="adm-withdraws" style="display:none">
+          <div id="admWithdrawList"></div>
+        </div>
+      </section>
+    </main>
+
+    <nav>
+      <button class="active" onclick="switchView('cases',this)"><span class="i">📦</span><span>Кейсы</span></button>
+      <button onclick="switchView('catalog',this)"><span class="i">👾</span><span>Каталог</span></button>
+      <button onclick="switchView('inv',this)"><span class="i">🎒</span><span>Инвентарь</span></button>
+      <button id="navAdminBtn" style="display:none" onclick="switchView('admin',this)"><span class="i">👑</span><span>Админ</span></button>
+    </nav>
+  </div>
+</div>
+
+<!-- Модальное окно вывода в Roblox -->
+<div id="modalWithdraw" class="modal">
+  <div class="mbox" style="text-align:center">
+    <h3>📤 Вывод в Roblox</h3>
+    <img id="wdImg" class="win-img" src="" style="width:96px;height:96px">
+    <div id="wdItemName" style="font-size:18px;font-weight:800;margin-bottom:12px"></div>
+    <div class="field" style="text-align:left">
+      <label>Ваш никнейм в Roblox (Username):</label>
+      <input id="wdRobloxNick" type="text" placeholder="Введите ваш ник в Roblox">
+    </div>
+    <div style="font-size:12px;color:var(--muted);line-height:1.4">
+      После подтверждения бреинрот спишется из инвентаря, а заявка с вашим ником сразу придёт владельцу.
+    </div>
+    <div class="acts">
+      <button class="btn-cancel" onclick="closeModal('modalWithdraw')">Отмена</button>
+      <button class="btn-primary" onclick="confirmWithdraw()">Подтвердить</button>
     </div>
   </div>
-  <div class="bal">
-    <span id="dbDot" class="dot" title="Статус базы"></span>
-    <span>🪙</span>
-    <b id="balVal">0</b>
-  </div>
-</header>
-
-<main>
-  <section id="v-cases" class="view active">
-    <div class="sec-head">
-      <h2>📦 Кейсы</h2>
-      <button id="btnCreateCaseTop" class="btn-primary" style="display:none;padding:8px 12px;font-size:13px" onclick="openCaseModal()">+ Создать</button>
-    </div>
-    <div id="casesList" class="cases"></div>
-  </section>
-
-  <section id="v-catalog" class="view">
-    <div class="sec-head">
-      <h2>👾 Каталог</h2>
-      <button id="btnCreateBrTop" class="btn-primary" style="display:none;padding:8px 12px;font-size:13px" onclick="openBrModal()">+ Создать бреинрота</button>
-    </div>
-    <div id="catalogList" class="grid"></div>
-  </section>
-
-  <section id="v-inv" class="view">
-    <div class="sec-head">
-      <h2>🎒 Инвентарь</h2>
-      <span id="invCount" style="color:var(--muted);font-size:13px;font-weight:700">0 шт.</span>
-    </div>
-    <div id="invList" class="grid"></div>
-  </section>
-
-  <section id="v-admin" class="view">
-    <div class="sec-head">
-      <h2>👑 Панель Владельца</h2>
-    </div>
-
-    <div class="subtabs">
-      <button class="active" onclick="switchAdminTab('coins',this)">💰 Монеты</button>
-      <button onclick="switchAdminTab('cases',this)">📦 Кейсы</button>
-      <button onclick="switchAdminTab('catalog',this)">👾 Каталог</button>
-    </div>
-
-    <div id="adm-coins" class="card-box">
-      <div class="toggle-wrap">
-        <button id="modeGive" class="toggle-opt active give" onclick="setCoinMode('give')">➕ Дать</button>
-        <button id="modeTake" class="toggle-opt take" onclick="setCoinMode('take')">➖ Забрать</button>
-      </div>
-      <div class="field">
-        <label>Username игрока (например: @Krik838 или Krik838)</label>
-        <input id="admUser" type="text" placeholder="@username">
-      </div>
-      <div class="field">
-        <label>Количество монет</label>
-        <input id="admAmount" type="number" placeholder="1000" min="1">
-      </div>
-      <button id="admCoinSubmit" class="btn-primary" style="width:100%" onclick="applyCoins()">Выдать монеты</button>
-    </div>
-
-    <div id="adm-cases" style="display:none">
-      <button class="btn-primary" style="width:100%;margin-bottom:12px" onclick="openCaseModal()">➕ Создать кейс</button>
-      <div id="admCasesList" class="cases"></div>
-    </div>
-
-    <div id="adm-catalog" style="display:none">
-      <button class="btn-primary" style="width:100%;margin-bottom:12px" onclick="openBrModal()">➕ Создать бреинрота</button>
-      <div id="admCatalogList" class="grid"></div>
-    </div>
-  </section>
-</main>
-
-<nav>
-  <button class="active" onclick="switchView('cases',this)"><span class="i">📦</span>Кейсы</button>
-  <button onclick="switchView('catalog',this)"><span class="i">👾</span>Каталог</button>
-  <button onclick="switchView('inv',this)"><span class="i">🎒</span>Инвентарь</button>
-  <button id="navAdminBtn" style="display:none" onclick="switchView('admin',this)"><span class="i">👑</span>Админ</button>
-</nav>
+</div>
 
 <div id="modalBr" class="modal">
   <div class="mbox">
@@ -288,6 +348,8 @@ nav button.active .i{filter:none}
 const SUPABASE_URL = 'https://bnxuduqsclnvplreyjye.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_exttJeLGnv-vJxWyA7hw4g_XV7lqxjr';
 const OWNER_ID = 8044175101;
+// ВСТАВЬТЕ СЮДА ТОКЕН ВАШЕГО БОТА ОТ @BotFather, ЧТОБЫ ПРИХОДИЛИ УВЕДОМЛЕНИЯ О ВЫВОДЕ В ЛС:
+const BOT_TOKEN = '';
 
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 const tg = window.Telegram?.WebApp;
@@ -296,7 +358,9 @@ if (tg) { tg.ready(); tg.expand(); }
 let user = { id: 123456, username: 'Игрок', balance: 0, inventory: [], rank: 'Игрок' };
 let brainrots = [];
 let cases = [];
+let withdraws = [];
 let coinMode = 'give';
+let pendingWithdrawIdx = null;
 
 function isOwner() {
   return Number(user.id) === OWNER_ID || user.rank === 'Владелец';
@@ -307,11 +371,24 @@ function toast(msg) {
   el.textContent = msg;
   el.style.display = 'block';
   clearTimeout(el._t);
-  el._t = setTimeout(() => el.style.display = 'none', 2600);
+  el._t = setTimeout(() => el.style.display = 'none', 2800);
 }
 
 function setDbStatus(ok) {
   document.getElementById('dbDot').className = 'dot ' + (ok ? 'ok' : 'err');
+}
+
+// ПК режим (автоопределение + ручное переключение)
+function applyPcMode(enabled) {
+  document.body.classList.toggle('pc-mode', enabled);
+  const btn = document.getElementById('pcModeBtn');
+  btn.classList.toggle('active', enabled);
+  btn.textContent = enabled ? '📱 Моб. вид' : '🖥 ПК';
+  localStorage.setItem('pc_mode', enabled ? '1' : '0');
+}
+
+function togglePcMode() {
+  applyPcMode(!document.body.classList.contains('pc-mode'));
 }
 
 function handleFile(input, targetInputId, previewId) {
@@ -339,6 +416,11 @@ function handleFile(input, targetInputId, previewId) {
 }
 
 async function init() {
+  const savedPc = localStorage.getItem('pc_mode');
+  if (savedPc === '1' || (savedPc === null && window.innerWidth >= 768)) {
+    applyPcMode(true);
+  }
+
   const tgUser = tg?.initDataUnsafe?.user;
   const uid = tgUser?.id || 123456;
   const uname = tgUser?.username ? '@' + tgUser.username : (tgUser?.first_name || 'Игрок');
@@ -396,12 +478,17 @@ async function syncUser() {
 }
 
 async function loadGameData() {
-  const [brRes, csRes] = await Promise.all([
+  const queries = [
     sb.from('custom_brainrots').select('*').order('id', { ascending: false }),
     sb.from('custom_cases').select('*').order('id', { ascending: false })
-  ]);
+  ];
+  if (isOwner()) {
+    queries.push(sb.from('withdraw_requests').select('*').order('id', { ascending: false }));
+  }
+  const [brRes, csRes, wdRes] = await Promise.all(queries);
   brainrots = brRes.data || [];
   cases = csRes.data || [];
+  if (wdRes) withdraws = wdRes.data || [];
   renderAll();
 }
 
@@ -415,7 +502,7 @@ function renderAll() {
 function renderCases() {
   const el = document.getElementById('casesList');
   if (!cases.length) {
-    el.innerHTML = `<div class="empty">Кейсов пока нет.<br>${isOwner() ? 'Нажмите <b>«+ Создать»</b> вверху, чтобы добавить первый кейс.' : 'Ожидайте добавления кейсов владельцем!'}</div>`;
+    el.innerHTML = `<div class="empty" style="grid-column:1/-1">Кейсов пока нет.<br>${isOwner() ? 'Нажмите <b>«+ Создать»</b> вверху, чтобы добавить первый кейс.' : 'Ожидайте добавления кейсов владельцем!'}</div>`;
     return;
   }
   el.innerHTML = cases.map(c => {
@@ -463,7 +550,7 @@ function renderInventory() {
     <div class="pr">🪙 ${Number(item.price).toLocaleString('ru-RU')}</div>
     <div class="inv-btns">
       <button class="btn-sell" onclick="sellItem(${idx})">Продать</button>
-      <button class="btn-withdraw" onclick="withdrawItem(${idx})">Вывести</button>
+      <button class="btn-withdraw" onclick="openWithdrawModal(${idx})">Вывести</button>
     </div>
   </div>`).join('');
 }
@@ -481,7 +568,7 @@ function renderAdminLists() {
       </div>
       <button class="btn-del" style="width:auto;margin:0 0 0 auto;padding:8px 12px" onclick="deleteCase(${c.id})">Удалить</button>
     </div>
-  </div>`).join('') : '<div class="empty">Нет созданных кейсов</div>';
+  </div>`).join('') : '<div class="empty" style="grid-column:1/-1">Нет созданных кейсов</div>';
 
   const admCat = document.getElementById('admCatalogList');
   admCat.innerHTML = brainrots.length ? brainrots.map(b => `<div class="item-card">
@@ -490,6 +577,16 @@ function renderAdminLists() {
     <div class="pr">🪙 ${b.price}</div>
     <button class="btn-del" onclick="deleteBrainrot(${b.id})">🗑 Удалить</button>
   </div>`).join('') : '<div class="empty" style="grid-column:1/-1">Нет созданных бреинротов</div>';
+
+  const admWd = document.getElementById('admWithdrawList');
+  admWd.innerHTML = withdraws.length ? withdraws.map(w => `<div class="req-card">
+    <div style="min-width:0">
+      <div style="font-weight:800;font-size:15px">${w.item_name} <span style="color:var(--gold)">(🪙 ${w.item_price})</span></div>
+      <div style="font-size:13px;color:var(--cyan);margin-top:3px">Roblox: <b>${w.roblox_nick || 'Не указан'}</b></div>
+      <div style="font-size:12px;color:var(--muted);margin-top:2px">TG: ${w.username || w.user_id}</div>
+    </div>
+    <button class="btn-primary" style="padding:8px 12px;font-size:12px;flex:none" onclick="completeWithdraw(${w.id})">✅ Выдано</button>
+  </div>`).join('') : '<div class="empty">Активных заявок на вывод нет</div>';
 }
 
 async function openCase(caseId) {
@@ -560,24 +657,66 @@ async function sellItem(idx) {
   toast(`Продано: +${item.price} 🪙`);
 }
 
-async function withdrawItem(idx) {
+// Открытие меню вывода с вводом ника Roblox
+function openWithdrawModal(idx) {
   const item = user.inventory[idx];
   if (!item) return;
-  const ok = confirm(`Отправить заявку на вывод «${item.name}»? Предмет спишется из инвентаря.`);
-  if (!ok) return;
+  pendingWithdrawIdx = idx;
+  document.getElementById('wdImg').src = item.image;
+  document.getElementById('wdItemName').textContent = `${item.name} (🪙 ${item.price})`;
+  document.getElementById('wdRobloxNick').value = localStorage.getItem('last_roblox_nick') || '';
+  document.getElementById('modalWithdraw').classList.add('show');
+}
 
-  user.inventory.splice(idx, 1);
+async function confirmWithdraw() {
+  if (pendingWithdrawIdx === null) return;
+  const item = user.inventory[pendingWithdrawIdx];
+  if (!item) return;
+
+  const robloxNick = document.getElementById('wdRobloxNick').value.trim();
+  if (!robloxNick) {
+    toast('Введите ваш никнейм в Roblox!');
+    return;
+  }
+
+  localStorage.setItem('last_roblox_nick', robloxNick);
+  user.inventory.splice(pendingWithdrawIdx, 1);
+  pendingWithdrawIdx = null;
+  closeModal('modalWithdraw');
+
   await syncUser();
   renderInventory();
 
   await sb.from('withdraw_requests').insert({
     user_id: user.id,
     username: user.username,
+    roblox_nick: robloxNick,
     item_name: item.name,
     item_price: Number(item.price)
   });
 
+  // Отправка сообщения в Telegram владельцу через Bot API (если указан BOT_TOKEN)
+  if (BOT_TOKEN) {
+    const msgText = `📤 Новая заявка на вывод!
+
+👤 Игрок: ${user.username} (ID: ${user.id})
+🎮 Ник в Roblox: ${robloxNick}
+👾 Бреинрот: ${item.name} (🪙 ${item.price})`;
+    fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ chat_id: OWNER_ID, text: msgText })
+    }).catch(() => {});
+  }
+
   toast(`Заявка на вывод «${item.name}» отправлена!`);
+  if (isOwner()) await loadGameData();
+}
+
+async function completeWithdraw(id) {
+  await sb.from('withdraw_requests').delete().eq('id', id);
+  toast('Заявка отмечена как выполненная');
+  await loadGameData();
 }
 
 function setCoinMode(mode) {
@@ -654,7 +793,6 @@ async function deleteBrainrot(id) {
     toast('Ошибка при удалении');
     return;
   }
-  // Убираем удалённого бреинрота из всех кейсов, где он был привязан
   for (const c of cases) {
     if (Array.isArray(c.drops) && c.drops.includes(id)) {
       const updatedDrops = c.drops.filter(itemId => itemId !== id);
@@ -718,11 +856,12 @@ function switchView(name, btn) {
 }
 
 function switchAdminTab(tab, btn) {
-  ['coins', 'cases', 'catalog'].forEach(t => {
+  ['coins', 'cases', 'catalog', 'withdraws'].forEach(t => {
     document.getElementById('adm-' + t).style.display = t === tab ? 'block' : 'none';
   });
   document.querySelectorAll('.subtabs button').forEach(b => b.classList.remove('active'));
   btn.classList.add('active');
+  if (tab === 'withdraws') loadGameData();
 }
 
 function closeModal(id) {
